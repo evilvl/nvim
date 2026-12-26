@@ -22,6 +22,9 @@ return {
 				},
 			},
 			bashls = {},
+			nixd = {
+				settings = { nixd = { formatting = { command = { "nixfmt" } } } },
+			},
 		},
 	},
 	config = function(_, opts)
@@ -53,6 +56,7 @@ return {
 				if client and client:supports_method("textDocument/documentHighlight") then
 					local highlight_augroup = vim.api.nvim_create_augroup("lsp-highlight", { clear = false })
 
+					vim.api.nvim_clear_autocmds({ group = highlight_augroup, buffer = event.buf })
 					vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
 						buffer = event.buf,
 						group = highlight_augroup,
@@ -66,20 +70,28 @@ return {
 					})
 
 					vim.api.nvim_create_autocmd("LspDetach", {
-						group = vim.api.nvim_create_augroup("lsp-detach", { clear = true }),
-						callback = function(event2)
-							vim.lsp.buf.clear_references()
-							vim.api.nvim_clear_autocmds({
-								group = "lsp-highlight",
-								buffer = event2.buf,
-							})
+						group = highlight_augroup,
+						buffer = event.buf,
+						callback = function(ev)
+							for _, other in
+								ipairs(
+									vim.lsp.get_clients({ bufnr = ev.buf, method = "textDocument/documentHighlight" })
+								)
+							do
+								if other.id ~= ev.data.client_id then
+									return
+								end
+							end
+							vim.api.nvim_buf_call(ev.buf, vim.lsp.buf.clear_references)
+							vim.api.nvim_clear_autocmds({ group = highlight_augroup, buffer = ev.buf })
 						end,
 					})
 				end
 
 				if client and client:supports_method("textDocument/inlayHint") then
 					map("<leader>th", function()
-						vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }))
+						local filter = { bufnr = event.buf }
+						vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled(filter), filter)
 					end, "Toggle Inlay Hints")
 				end
 			end,

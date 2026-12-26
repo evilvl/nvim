@@ -14,8 +14,9 @@ return {
     opts = {
       ensure_installed = {
         "lua_ls",
+        "bashls",
       },
-      automatic_installation = true,
+      automatic_enable = false,
     },
   },
 
@@ -27,6 +28,8 @@ return {
         "stylua",
         "shellcheck",
         "shfmt",
+        "ruff",
+        "prettier",
       },
       auto_update = false,
       run_on_start = true,
